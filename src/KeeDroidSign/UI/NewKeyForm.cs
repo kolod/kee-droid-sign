@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using System.Drawing;
 using System.Threading;
 using System.Windows.Forms;
@@ -57,7 +58,8 @@ namespace KeeDroidSign.UI
         /// <param name="service">Creates the key.</param>
         /// <param name="settings">Defaults for the fields.</param>
         /// <param name="exportAvailable">Whether a GitHub token is configured, so the export can follow.</param>
-        public NewKeyForm(KeyService service, PluginSettings settings, bool exportAvailable)
+        /// <param name="consoleUrl">Where the Android Developer Console link on the last step leads.</param>
+        public NewKeyForm(KeyService service, PluginSettings settings, bool exportAvailable, string consoleUrl)
             : base(Strings.NewKeyTitle, 660, 460)
         {
             _service = service;
@@ -103,6 +105,10 @@ namespace KeeDroidSign.UI
             FormLayout.AddRow(done, Strings.LabelDisplayName, WithCopy(_doneDisplayName));
             FormLayout.AddRow(done, Strings.LabelSha256, WithCopy(_doneSha256));
             AddHint(done, Strings.FingerprintHint);
+            var console = new LinkLabel { AutoSize = true, Text = Strings.LinkDeveloperConsole };
+            console.Links.Add(0, console.Text.Length, consoleUrl);
+            console.LinkClicked += OnConsoleLinkClicked;
+            FormLayout.AddRow(done, string.Empty, console);
             _exportNow.Margin = new Padding(3, Px(12), 3, 3);
             if (!exportAvailable)
             {
@@ -320,6 +326,20 @@ namespace KeeDroidSign.UI
             row.Controls.Add(box);
             row.Controls.Add(copy);
             return row;
+        }
+
+        private void OnConsoleLinkClicked(object sender, LinkLabelLinkClickedEventArgs e)
+        {
+            try
+            {
+                // Shell execute opens the URL in the system's default browser.
+                Process.Start(new ProcessStartInfo((string)e.Link.LinkData) { UseShellExecute = true });
+                e.Link.Visited = true;
+            }
+            catch (Exception ex)
+            {
+                ShowError(string.Format(Strings.ErrorOpenBrowser, ex.Message));
+            }
         }
 
         private static TextBox ReadOnlyBox()

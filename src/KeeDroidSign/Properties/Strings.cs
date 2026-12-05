@@ -333,6 +333,26 @@ namespace KeeDroidSign.Properties
             get { return ResourceManager.GetString("FindingTagsUnrestricted", Culture); }
         }
 
+        internal static string OptionsSectionConsole
+        {
+            get { return ResourceManager.GetString("OptionsSectionConsole", Culture); }
+        }
+
+        internal static string OptionsConsoleUrl
+        {
+            get { return ResourceManager.GetString("OptionsConsoleUrl", Culture); }
+        }
+
+        internal static string OptionsConsoleUrlHint
+        {
+            get { return ResourceManager.GetString("OptionsConsoleUrlHint", Culture); }
+        }
+
+        internal static string LinkDeveloperConsole
+        {
+            get { return ResourceManager.GetString("LinkDeveloperConsole", Culture); }
+        }
+
         internal static string FingerprintHint
         {
             get { return ResourceManager.GetString("FingerprintHint", Culture); }
