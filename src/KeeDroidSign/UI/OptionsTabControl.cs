@@ -35,6 +35,7 @@ namespace KeeDroidSign.UI
         private readonly TextBox _defaultState = new TextBox { Width = 260 };
         private readonly TextBox _defaultCountry = new TextBox { MaxLength = 2, CharacterCasing = CharacterCasing.Upper, Width = 40 };
         private readonly TextBox _defaultGitHubOwner = new TextBox { Width = 260 };
+        private readonly TextBox _consoleUrl = new TextBox { Width = 360, Enabled = false };
         private readonly TextBox _environment = new TextBox { Width = 260 };
         private readonly Label _error = new Label { AutoSize = true, MaximumSize = new Size(520, 0), ForeColor = Color.Firebrick };
 
@@ -83,6 +84,9 @@ namespace KeeDroidSign.UI
             FormLayout.AddRow(newKeys, Strings.LabelKeySize, _keySize).Anchor = AnchorStyles.Left;
             FormLayout.AddRow(newKeys, Strings.LabelValidity, _validity).Anchor = AnchorStyles.Left;
             FormLayout.AddRow(newKeys, Strings.OptionsPasswordLength, _passwordLength).Anchor = AnchorStyles.Left;
+            FormLayout.AddSection(newKeys, Strings.OptionsSectionConsole);
+            FormLayout.AddRow(newKeys, Strings.OptionsConsoleUrl, _consoleUrl).Anchor = AnchorStyles.Left;
+            FormLayout.AddNote(newKeys, Strings.OptionsConsoleUrlHint);
 
             TableLayoutPanel owner = FormLayout.CreateGrid();
             FormLayout.AddNote(owner, Strings.OptionsNewKeysInfo);
@@ -135,6 +139,8 @@ namespace KeeDroidSign.UI
             _defaultState.Text = settings.DefaultState;
             _defaultCountry.Text = settings.DefaultCountry;
             _defaultGitHubOwner.Text = settings.DefaultGitHubOwner;
+            _consoleUrl.Text = ConsoleLink.Get(activeDatabase);
+            _consoleUrl.Enabled = activeDatabase != null;
             _environment.Text = settings.DefaultEnvironment;
             ShowToken();
         }
@@ -196,6 +202,8 @@ namespace KeeDroidSign.UI
             try
             {
                 result.Validate();
+                if (!ConsoleLink.IsValid(_consoleUrl.Text.Trim()))
+                    throw new ArgumentException("The Developer Console address must be an https:// URL.");
                 error = null;
                 _error.Text = string.Empty;
                 return result;
@@ -206,6 +214,12 @@ namespace KeeDroidSign.UI
                 _error.Text = ex.Message;
                 return null;
             }
+        }
+
+        /// <summary>Stores the Developer Console address in the active database (after <see cref="TryBuild"/> succeeded).</summary>
+        public void SaveConsoleUrl()
+        {
+            if (_database != null) ConsoleLink.Set(_database, _consoleUrl.Text);
         }
 
         private void OnSelectToken(object sender, EventArgs e)

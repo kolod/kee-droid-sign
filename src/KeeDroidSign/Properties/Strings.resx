@@ -46,6 +46,10 @@
   <data name="LabelRepositoryShort" xml:space="preserve"><value>Repository:</value></data>
   <data name="ButtonCopy" xml:space="preserve"><value>Copy</value></data>
   <data name="ButtonExport" xml:space="preserve"><value>Export to GitHub</value></data>
+  <data name="OptionsSectionConsole" xml:space="preserve"><value>Android Developer Console</value></data>
+  <data name="OptionsConsoleUrl" xml:space="preserve"><value>Console address:</value></data>
+  <data name="OptionsConsoleUrlHint" xml:space="preserve"><value>Your developer account page, opened from the "key created" step. Saved in the database. Empty: https://play.google.com/console</value></data>
+  <data name="LinkDeveloperConsole" xml:space="preserve"><value>Open the Android Developer Console</value></data>
   <data name="FingerprintHint" xml:space="preserve"><value>Use the SHA-256 fingerprint in the Android Developer Console.</value></data>
   <data name="ExportDisabledProblems" xml:space="preserve"><value>Export is unavailable: {0}</value></data>
   <data name="ExportDisabledToken" xml:space="preserve"><value>Select the KeePass entry holding your GitHub token in Tools &gt; Options &gt; DroidSign.</value></data>

@@ -79,7 +79,7 @@ namespace KeeDroidSign
             if (db == null) { MessageService.ShowWarning(Strings.ErrorNoDatabase); return; }
 
             bool exportAvailable = new ExportService(LoadSettings).ResolveToken(db) != null;
-            var form = new NewKeyForm(new KeyService(db, LoadSettings), LoadSettings(), exportAvailable);
+            var form = new NewKeyForm(new KeyService(db, LoadSettings), LoadSettings(), exportAvailable, ConsoleLink.GetOrDefault(db));
             DialogResult result = form.ShowDialog(_host.MainWindow);
             KeyEntryInfo created = form.CreatedKey;
             string addKeyTo = form.AddKeyToPackageId;
@@ -157,7 +157,12 @@ namespace KeeDroidSign
                 if (updated == null)
                     MessageService.ShowWarning(string.Format(Strings.OptionsNotSaved, error));
                 else
+                {
                     updated.Save(new CustomConfigSettingsStore(_host.CustomConfig));
+                    tab.SaveConsoleUrl();
+                    // Shows the database as modified so the user saves it as usual.
+                    _host.MainWindow.UpdateUI(false, null, false, null, false, null, true);
+                }
             };
             return tab;
         }
