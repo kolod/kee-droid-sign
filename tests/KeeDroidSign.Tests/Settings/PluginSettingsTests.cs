@@ -44,7 +44,7 @@ namespace KeeDroidSign.Tests.Settings
             s.PasswordLength = 48;
             s.SecretKeyAlias = "RELEASE_ALIAS";
 
-            s.Save(store);
+            s.SaveDatabaseLevel(store);
             PluginSettings loaded = PluginSettings.Load(store);
 
             Assert.Equal("Android Keys", loaded.RootGroup);
@@ -95,14 +95,40 @@ namespace KeeDroidSign.Tests.Settings
         public void Save_StoresOnlyNamesNumbersAndUuid()
         {
             var store = new DictionaryStore();
-            PluginSettings.Load(store).Save(store);
+            PluginSettings.Load(store).SaveDatabaseLevel(store);
 
             Assert.Equal(
                 new[] { "Default.CommonName", "Default.Country", "Default.GitHubOwner", "Default.Locality",
-                        "Default.Organization", "Default.OrganizationalUnit", "Default.State", "GitHubEnvironment",
-                        "KeySize", "PasswordLength", "RootGroup", "SaveAfterKeyChange", "Secret.KeyAlias", "Secret.KeyPassword",
+                        "Default.Organization", "Default.OrganizationalUnit", "Default.State", "DeveloperConsoleUrl",
+                        "GitHubEnvironment", "KeySize", "PasswordLength", "RootGroup", "Secret.KeyAlias", "Secret.KeyPassword",
                         "Secret.KeystoreBase64", "Secret.StorePassword", "TokenEntryUuid", "ValidityYears" },
                 store.Values.Keys.OrderBy(k => k, StringComparer.Ordinal));
+        }
+
+        [Fact]
+        public void DeveloperConsoleLink_FallsBackToPlayConsoleAndRoundTrips()
+        {
+            var store = new DictionaryStore();
+            var s = PluginSettings.Load(store);
+            Assert.Equal("https://play.google.com/console", s.DeveloperConsoleLink);
+
+            s.DeveloperConsoleUrl = "https://play.google.com/console/u/0/developers/123/app-list";
+            s.SaveDatabaseLevel(store);
+
+            Assert.Equal(s.DeveloperConsoleUrl, PluginSettings.Load(store).DeveloperConsoleLink);
+        }
+
+        [Theory]
+        [InlineData("http://play.google.com/console")]
+        [InlineData("javascript:alert(1)")]
+        [InlineData("not a url")]
+        public void Validate_RejectsNonHttpsConsoleUrl(string url)
+        {
+            var s = PluginSettings.Load(new DictionaryStore());
+            s.DeveloperConsoleUrl = url;
+
+            var ex = Assert.Throws<ArgumentException>(() => s.Validate());
+            Assert.Contains("Developer Console", ex.Message);
         }
 
         [Fact]

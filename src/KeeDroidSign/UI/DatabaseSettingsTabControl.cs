@@ -10,8 +10,11 @@ using KeePassLib.Utility;
 
 namespace KeeDroidSign.UI
 {
-    /// <summary>"DroidSign" tab in KeePass's Options dialog (User Story 4).</summary>
-    internal sealed class OptionsTabControl : UserControl
+    /// <summary>
+    /// "DroidSign" tab in KeePass's Database Settings dialog: the settings that belong to one
+    /// database, stored in that database (spec 006).
+    /// </summary>
+    internal sealed class DatabaseSettingsTabControl : UserControl
     {
         private readonly PluginSettings _settings;
         private readonly PwDatabase _database;
@@ -27,7 +30,6 @@ namespace KeeDroidSign.UI
         private readonly TextBox _secretStorePassword = new TextBox { Width = 260 };
         private readonly TextBox _secretKeyAlias = new TextBox { Width = 260 };
         private readonly TextBox _secretKeyPassword = new TextBox { Width = 260 };
-        private readonly CheckBox _saveAfterKeyChange = new CheckBox { AutoSize = true };
         private readonly TextBox _defaultCommonName = new TextBox { Width = 260 };
         private readonly TextBox _defaultOrgUnit = new TextBox { Width = 260 };
         private readonly TextBox _defaultOrganization = new TextBox { Width = 260 };
@@ -35,31 +37,33 @@ namespace KeeDroidSign.UI
         private readonly TextBox _defaultState = new TextBox { Width = 260 };
         private readonly TextBox _defaultCountry = new TextBox { MaxLength = 2, CharacterCasing = CharacterCasing.Upper, Width = 40 };
         private readonly TextBox _defaultGitHubOwner = new TextBox { Width = 260 };
-        private readonly TextBox _consoleUrl = new TextBox { Width = 360, Enabled = false };
+        private readonly TextBox _consoleUrl = new TextBox { Width = 360 };
         private readonly TextBox _environment = new TextBox { Width = 260 };
+        private readonly Label _note = new Label { AutoSize = true, MaximumSize = new Size(520, 0), Padding = new Padding(4, 4, 4, 2) };
         private readonly Label _error = new Label { AutoSize = true, MaximumSize = new Size(520, 0), ForeColor = Color.Firebrick };
 
         private string _tokenUuid;
+        private bool _edited;
 
-        /// <param name="settings">Current settings shown in the tab.</param>
-        /// <param name="activeDatabase">Database whose first-level groups are offered; may be null.</param>
+        /// <param name="settings">Current settings of the database, shown in the tab.</param>
+        /// <param name="database">The database the settings belong to (and whose groups and entries are offered).</param>
         /// <param name="groupCreated">Called after "Create group" added a group (to refresh KeePass).</param>
-        public OptionsTabControl(PluginSettings settings, PwDatabase activeDatabase, Action<PwGroup> groupCreated)
+        public DatabaseSettingsTabControl(PluginSettings settings, PwDatabase database, Action<PwGroup> groupCreated)
         {
+            if (database == null) throw new ArgumentNullException("database");
+            PwDatabase activeDatabase = database;
             _settings = settings;
-            _database = activeDatabase;
+            _database = database;
             _groupCreated = groupCreated;
             _rootGroup.Items.AddRange(RootGroups.ListNames(activeDatabase).Cast<object>().ToArray());
-            _createGroup.Enabled = activeDatabase != null;
             _createGroup.Click += OnCreateGroup;
             var groupRow = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = Padding.Empty };
             groupRow.Controls.AddRange(new Control[] { _rootGroup, _createGroup });
 
             var select = FormLayout.CreateButton(Strings.ButtonSelect);
             var clear = FormLayout.CreateButton(Strings.ButtonClear);
-            select.Enabled = activeDatabase != null;
             select.Click += OnSelectToken;
-            clear.Click += (s, e) => { _tokenUuid = string.Empty; ShowToken(); };
+            clear.Click += (s, e) => { _tokenUuid = string.Empty; _edited = true; ShowToken(); };
             var tokenRow = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = Padding.Empty };
             tokenRow.Controls.AddRange(new Control[] { _tokenEntry, select, clear });
 
@@ -67,12 +71,9 @@ namespace KeeDroidSign.UI
             TableLayoutPanel general = FormLayout.CreateGrid();
             FormLayout.AddSection(general, Strings.OptionsSectionDatabase);
             FormLayout.AddRow(general, Strings.OptionsRootGroup, groupRow).Anchor = AnchorStyles.Left;
-
-            _saveAfterKeyChange.Text = Strings.OptionsSaveAfterKeyChange;
-            FormLayout.AddRow(general, string.Empty, _saveAfterKeyChange).Anchor = AnchorStyles.Left;
             FormLayout.AddSection(general, Strings.OptionsSectionGitHub);
             FormLayout.AddRow(general, Strings.OptionsTokenEntry, tokenRow).Anchor = AnchorStyles.Left;
-            FormLayout.AddNote(general, activeDatabase != null ? Strings.OptionsTokenInfo : Strings.OptionsNoDatabase);
+            FormLayout.AddNote(general, Strings.OptionsTokenInfo);
             FormLayout.AddRow(general, Strings.LabelGitHubEnvironment, _environment).Anchor = AnchorStyles.Left;
             FormLayout.AddNote(general, Strings.GitHubEnvironmentHint);
             FormLayout.AddRow(general, Strings.OptionsGitHubOwner, _defaultGitHubOwner).Anchor = AnchorStyles.Left;
@@ -117,6 +118,8 @@ namespace KeeDroidSign.UI
             _error.Padding = new Padding(4, 6, 4, 2);
             Controls.Add(tabs);
             Controls.Add(_error);
+            _note.Dock = DockStyle.Top;
+            Controls.Add(_note);
 
             _keySize.Items.AddRange(new object[] { 2048, 3072, 4096 });
             // The configured group may not exist yet (it is created with the first key): keep it selectable.
@@ -127,7 +130,6 @@ namespace KeeDroidSign.UI
             if (_keySize.SelectedIndex < 0) _keySize.SelectedItem = 4096;
             _validity.Value = Math.Max(_validity.Minimum, Math.Min(_validity.Maximum, settings.ValidityYears));
             _passwordLength.Value = Math.Max(_passwordLength.Minimum, Math.Min(_passwordLength.Maximum, settings.PasswordLength));
-            _saveAfterKeyChange.Checked = settings.SaveAfterKeyChange;
             _secretKeystore.Text = settings.SecretKeystoreBase64;
             _secretStorePassword.Text = settings.SecretStorePassword;
             _secretKeyAlias.Text = settings.SecretKeyAlias;
@@ -139,10 +141,50 @@ namespace KeeDroidSign.UI
             _defaultState.Text = settings.DefaultState;
             _defaultCountry.Text = settings.DefaultCountry;
             _defaultGitHubOwner.Text = settings.DefaultGitHubOwner;
-            _consoleUrl.Text = ConsoleLink.Get(activeDatabase);
-            _consoleUrl.Enabled = activeDatabase != null;
+            _consoleUrl.Text = settings.DeveloperConsoleUrl;
             _environment.Text = settings.DefaultEnvironment;
             ShowToken();
+
+            // Settings that are already stored may not validate (edited by hand, or by a newer plugin).
+            _note.Text = Strings.DatabaseSettingsNote;
+            if (!SettingsResolver.HasStoredSettings(new DatabaseSettingsStore(database)))
+                _note.Text += " " + Strings.DatabaseSettingsNotStored;
+            try
+            {
+                settings.Validate();
+            }
+            catch (ArgumentException ex)
+            {
+                _error.Text = ex.Message;
+            }
+
+            WatchEdits(this);
+        }
+
+        /// <summary>
+        /// Raised after every edit with whether the inputs are valid, so the dialog can keep OK
+        /// disabled while they are not (KeePass applies its own part of the dialog when OK is
+        /// pressed, before a failed save could cancel it).
+        /// </summary>
+        public event Action<bool> ValidityChanged;
+
+        private void WatchEdits(Control root)
+        {
+            foreach (Control child in root.Controls)
+            {
+                if (child is TextBox) child.TextChanged += OnEdited;
+                else if (child is ComboBox) ((ComboBox)child).SelectedIndexChanged += OnEdited;
+                else if (child is NumericUpDown) ((NumericUpDown)child).ValueChanged += OnEdited;
+                WatchEdits(child);
+            }
+        }
+
+        private void OnEdited(object sender, EventArgs e)
+        {
+            _edited = true;
+            string error;
+            bool valid = TryBuild(out error) != null;
+            if (ValidityChanged != null) ValidityChanged(valid);
         }
 
         private static TabPage InnerPage(string text, TableLayoutPanel grid)
@@ -185,7 +227,6 @@ namespace KeeDroidSign.UI
             result.KeySize = (int)_keySize.SelectedItem;
             result.ValidityYears = (int)_validity.Value;
             result.PasswordLength = (int)_passwordLength.Value;
-            result.SaveAfterKeyChange = _saveAfterKeyChange.Checked;
             result.SecretKeystoreBase64 = _secretKeystore.Text.Trim();
             result.SecretStorePassword = _secretStorePassword.Text.Trim();
             result.SecretKeyAlias = _secretKeyAlias.Text.Trim();
@@ -198,12 +239,11 @@ namespace KeeDroidSign.UI
             result.DefaultCountry = _defaultCountry.Text.Trim();
             result.DefaultGitHubOwner = _defaultGitHubOwner.Text.Trim();
             result.DefaultEnvironment = _environment.Text.Trim();
+            result.DeveloperConsoleUrl = _consoleUrl.Text.Trim();
 
             try
             {
                 result.Validate();
-                if (!ConsoleLink.IsValid(_consoleUrl.Text.Trim()))
-                    throw new ArgumentException("The Developer Console address must be an https:// URL.");
                 error = null;
                 _error.Text = string.Empty;
                 return result;
@@ -216,10 +256,25 @@ namespace KeeDroidSign.UI
             }
         }
 
-        /// <summary>Stores the Developer Console address in the active database (after <see cref="TryBuild"/> succeeded).</summary>
-        public void SaveConsoleUrl()
+        /// <summary>
+        /// Validates the inputs and stores them in the database (marking it modified if anything
+        /// changed); on failure nothing is stored and <paramref name="error"/> says why.
+        /// </summary>
+        public bool TrySave(out string error)
         {
-            if (_database != null) ConsoleLink.Set(_database, _consoleUrl.Text);
+            PluginSettings result = TryBuild(out error);
+            if (result == null)
+            {
+                // Untouched values that were already invalid (hand-edited database): nothing the
+                // user did, so do not stand in the way of the rest of the dialog; operations
+                // replace invalid values with defaults anyway.
+                if (_edited) return false;
+                error = null;
+                return true;
+            }
+
+            SettingsResolver.SaveDatabase(result, new DatabaseSettingsStore(_database));
+            return true;
         }
 
         private void OnSelectToken(object sender, EventArgs e)
@@ -229,6 +284,7 @@ namespace KeeDroidSign.UI
                 if (picker.ShowDialog(FindForm()) == DialogResult.OK && picker.SelectedUuid != null)
                 {
                     _tokenUuid = picker.SelectedUuid.ToHexString();
+                    _edited = true;
                     ShowToken();
                 }
             }

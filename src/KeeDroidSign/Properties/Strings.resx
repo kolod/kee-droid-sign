@@ -77,7 +77,9 @@
   <data name="OptionsSecretKeyAlias" xml:space="preserve"><value>Key alias:</value></data>
   <data name="OptionsSecretKeyPassword" xml:space="preserve"><value>Key password:</value></data>
   <data name="OptionsTokenInfo" xml:space="preserve"><value>Only a reference to the entry is stored; the token stays in your database.</value></data>
-  <data name="OptionsNoDatabase" xml:space="preserve"><value>Open a database to select the token entry.</value></data>
+  <data name="DatabaseSettingsNote" xml:space="preserve"><value>These settings are stored in this database and travel with it.</value></data>
+  <data name="DatabaseSettingsNotStored" xml:space="preserve"><value>Not stored in this database yet: the values come from your previous configuration. Press OK to store them here.</value></data>
+  <data name="OptionsDatabaseSettingsPointer" xml:space="preserve"><value>Other DroidSign settings belong to a database: File &gt; Database Settings &gt; DroidSign.</value></data>
   <data name="PickerTitle" xml:space="preserve"><value>Select the GitHub token entry</value></data>
   <data name="PickerFilter" xml:space="preserve"><value>Filter:</value></data>
   <data name="ColumnTitle" xml:space="preserve"><value>Title</value></data>

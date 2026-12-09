@@ -198,6 +198,16 @@ namespace KeeDroidSign.Properties
             get { return ResourceManager.GetString("CreateGroupTitle", Culture); }
         }
 
+        internal static string DatabaseSettingsNote
+        {
+            get { return ResourceManager.GetString("DatabaseSettingsNote", Culture); }
+        }
+
+        internal static string DatabaseSettingsNotStored
+        {
+            get { return ResourceManager.GetString("DatabaseSettingsNotStored", Culture); }
+        }
+
         internal static string DefaultTargetEnvironment
         {
             get { return ResourceManager.GetString("DefaultTargetEnvironment", Culture); }
@@ -333,26 +343,6 @@ namespace KeeDroidSign.Properties
             get { return ResourceManager.GetString("FindingTagsUnrestricted", Culture); }
         }
 
-        internal static string OptionsSectionConsole
-        {
-            get { return ResourceManager.GetString("OptionsSectionConsole", Culture); }
-        }
-
-        internal static string OptionsConsoleUrl
-        {
-            get { return ResourceManager.GetString("OptionsConsoleUrl", Culture); }
-        }
-
-        internal static string OptionsConsoleUrlHint
-        {
-            get { return ResourceManager.GetString("OptionsConsoleUrlHint", Culture); }
-        }
-
-        internal static string LinkDeveloperConsole
-        {
-            get { return ResourceManager.GetString("LinkDeveloperConsole", Culture); }
-        }
-
         internal static string FingerprintHint
         {
             get { return ResourceManager.GetString("FingerprintHint", Culture); }
@@ -478,6 +468,11 @@ namespace KeeDroidSign.Properties
             get { return ResourceManager.GetString("LabelValidity", Culture); }
         }
 
+        internal static string LinkDeveloperConsole
+        {
+            get { return ResourceManager.GetString("LinkDeveloperConsole", Culture); }
+        }
+
         internal static string MenuAddKey
         {
             get { return ResourceManager.GetString("MenuAddKey", Culture); }
@@ -538,6 +533,21 @@ namespace KeeDroidSign.Properties
             get { return ResourceManager.GetString("NotImplemented", Culture); }
         }
 
+        internal static string OptionsConsoleUrl
+        {
+            get { return ResourceManager.GetString("OptionsConsoleUrl", Culture); }
+        }
+
+        internal static string OptionsConsoleUrlHint
+        {
+            get { return ResourceManager.GetString("OptionsConsoleUrlHint", Culture); }
+        }
+
+        internal static string OptionsDatabaseSettingsPointer
+        {
+            get { return ResourceManager.GetString("OptionsDatabaseSettingsPointer", Culture); }
+        }
+
         internal static string OptionsDefaultCommonNameHint
         {
             get { return ResourceManager.GetString("OptionsDefaultCommonNameHint", Culture); }
@@ -556,11 +566,6 @@ namespace KeeDroidSign.Properties
         internal static string OptionsNewKeysInfo
         {
             get { return ResourceManager.GetString("OptionsNewKeysInfo", Culture); }
-        }
-
-        internal static string OptionsNoDatabase
-        {
-            get { return ResourceManager.GetString("OptionsNoDatabase", Culture); }
         }
 
         internal static string OptionsNotSaved
@@ -606,6 +611,11 @@ namespace KeeDroidSign.Properties
         internal static string OptionsSecretStorePassword
         {
             get { return ResourceManager.GetString("OptionsSecretStorePassword", Culture); }
+        }
+
+        internal static string OptionsSectionConsole
+        {
+            get { return ResourceManager.GetString("OptionsSectionConsole", Culture); }
         }
 
         internal static string OptionsSectionDatabase

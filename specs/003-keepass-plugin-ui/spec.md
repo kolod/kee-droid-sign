@@ -1,5 +1,9 @@
 # Feature Specification: KeePass Plugin User Interface
 
+> **Partly superseded by [006-per-database-settings](../006-per-database-settings/spec.md):** the
+> location of the settings (FR-014, FR-015 and User Story 4 below). They are now stored in the
+> database and edited in File > Database Settings; Options keeps only the automatic-save preference.
+
 **Feature Branch**: `003-keepass-plugin-ui`
 
 **Created**: 2026-10-08
