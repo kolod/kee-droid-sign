@@ -136,11 +136,17 @@ jobs:
         with:
           name: release-plgx
 
+      # The plugin's UpdateUrl points at releases/latest/download/version.txt: KeePass's version
+      # information file (https://keepass.info/help/v2_dev/plg_index.html#upd). The name is the
+      # plugin's AssemblyTitle. Pre-releases are never "latest", so they do not offer an update.
+      - name: Create version file
+        run: printf ':\nKeeDroidSign:%s\n:\n' "$VERSION" > version.txt
+
       - name: Publish release
         run: |
           if gh release view "$TAG" > /dev/null 2>&1; then
             if [ "$REPLACE_ASSET" = "true" ]; then
-              gh release upload "$TAG" KeeDroidSign.plgx --clobber
+              gh release upload "$TAG" KeeDroidSign.plgx version.txt --clobber
               echo "Replaced KeeDroidSign.plgx in release $TAG."
             else
               echo "::error::Release $TAG already exists. Re-run manually with replace_asset to replace its PLGX."
@@ -151,7 +157,7 @@ jobs:
             if [ "$PRERELEASE" = "true" ]; then
               flags=(--prerelease --latest=false)
             fi
-            gh release create "$TAG" KeeDroidSign.plgx --verify-tag --title "$VERSION" --generate-notes "${flags[@]}"
+            gh release create "$TAG" KeeDroidSign.plgx version.txt --verify-tag --title "$VERSION" --generate-notes "${flags[@]}"
           fi
           url=$(gh release view "$TAG" --json url --jq .url)
           echo "### Release $VERSION" >> "$GITHUB_STEP_SUMMARY"

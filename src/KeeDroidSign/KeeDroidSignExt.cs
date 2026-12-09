@@ -21,6 +21,14 @@ namespace KeeDroidSign
         private IPluginHost _host;
         private DialogTabInjector _tabs;
 
+        /// <summary>Where KeePass's "Check for Updates" finds the current version (an asset of the latest release).</summary>
+        public const string VersionFileUrl = "https://github.com/kolod/kee-droid-sign/releases/latest/download/version.txt";
+
+        public override string UpdateUrl
+        {
+            get { return VersionFileUrl; }
+        }
+
         public override bool Initialize(IPluginHost host)
         {
             if (host == null) return false;
