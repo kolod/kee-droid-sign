@@ -20,9 +20,9 @@ namespace KeeDroidSign.UI
         private readonly PwDatabase _database;
         private readonly Action<PwGroup> _groupCreated;
 
-        private readonly ComboBox _rootGroup = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 220 };
+        private readonly ComboBox _rootGroup = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 180 };
         private readonly Button _createGroup = FormLayout.CreateButton(Strings.ButtonCreateGroup);
-        private readonly Label _tokenEntry = new Label { AutoSize = true, MaximumSize = new Size(360, 0), Margin = new Padding(3, 6, 3, 3) };
+        private readonly Label _tokenEntry = new Label { AutoSize = true, MaximumSize = new Size(200, 0), Margin = new Padding(3, 6, 3, 3) };
         private readonly ComboBox _keySize = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList };
         private readonly NumericUpDown _validity = new NumericUpDown { Minimum = 25, Maximum = 100 };
         private readonly NumericUpDown _passwordLength = new NumericUpDown { Minimum = 8, Maximum = 128 };
@@ -67,17 +67,21 @@ namespace KeeDroidSign.UI
             var tokenRow = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = Padding.Empty };
             tokenRow.Controls.AddRange(new Control[] { _tokenEntry, select, clear });
 
-            // Inner tabs, so each fits the fixed-size Options dialog without scrolling.
+            // Inner tabs, so each fits the fixed-size Database Settings dialog without scrolling.
             TableLayoutPanel general = FormLayout.CreateGrid();
             FormLayout.AddSection(general, Strings.OptionsSectionDatabase);
             FormLayout.AddRow(general, Strings.OptionsRootGroup, groupRow).Anchor = AnchorStyles.Left;
-            FormLayout.AddSection(general, Strings.OptionsSectionGitHub);
-            FormLayout.AddRow(general, Strings.OptionsTokenEntry, tokenRow).Anchor = AnchorStyles.Left;
-            FormLayout.AddNote(general, Strings.OptionsTokenInfo);
-            FormLayout.AddRow(general, Strings.LabelGitHubEnvironment, _environment).Anchor = AnchorStyles.Left;
-            FormLayout.AddNote(general, Strings.GitHubEnvironmentHint);
-            FormLayout.AddRow(general, Strings.OptionsGitHubOwner, _defaultGitHubOwner).Anchor = AnchorStyles.Left;
-            FormLayout.AddNote(general, Strings.OptionsGitHubOwnerHint);
+            FormLayout.AddSection(general, Strings.OptionsSectionConsole);
+            FormLayout.AddRow(general, Strings.OptionsConsoleUrl, _consoleUrl).Anchor = AnchorStyles.Left;
+            FormLayout.AddNote(general, Strings.OptionsConsoleUrlHint);
+
+            TableLayoutPanel gitHub = FormLayout.CreateGrid();
+            FormLayout.AddRow(gitHub, Strings.OptionsTokenEntry, tokenRow).Anchor = AnchorStyles.Left;
+            FormLayout.AddNote(gitHub, Strings.OptionsTokenInfo);
+            FormLayout.AddRow(gitHub, Strings.LabelGitHubEnvironment, _environment).Anchor = AnchorStyles.Left;
+            FormLayout.AddNote(gitHub, Strings.GitHubEnvironmentHint);
+            FormLayout.AddRow(gitHub, Strings.OptionsGitHubOwner, _defaultGitHubOwner).Anchor = AnchorStyles.Left;
+            FormLayout.AddNote(gitHub, Strings.OptionsGitHubOwnerHint);
 
             TableLayoutPanel newKeys = FormLayout.CreateGrid();
             FormLayout.AddNote(newKeys, Strings.OptionsNewKeysInfo);
@@ -85,13 +89,9 @@ namespace KeeDroidSign.UI
             FormLayout.AddRow(newKeys, Strings.LabelKeySize, _keySize).Anchor = AnchorStyles.Left;
             FormLayout.AddRow(newKeys, Strings.LabelValidity, _validity).Anchor = AnchorStyles.Left;
             FormLayout.AddRow(newKeys, Strings.OptionsPasswordLength, _passwordLength).Anchor = AnchorStyles.Left;
-            FormLayout.AddSection(newKeys, Strings.OptionsSectionConsole);
-            FormLayout.AddRow(newKeys, Strings.OptionsConsoleUrl, _consoleUrl).Anchor = AnchorStyles.Left;
-            FormLayout.AddNote(newKeys, Strings.OptionsConsoleUrlHint);
 
+            // No heading or intro here: the tab title says it, and the space is needed for the fields.
             TableLayoutPanel owner = FormLayout.CreateGrid();
-            FormLayout.AddNote(owner, Strings.OptionsNewKeysInfo);
-            FormLayout.AddSection(owner, Strings.SectionOwner);
             FormLayout.AddRow(owner, Strings.LabelCommonName, _defaultCommonName).Anchor = AnchorStyles.Left;
             FormLayout.AddNote(owner, Strings.OptionsDefaultCommonNameHint);
             FormLayout.AddRow(owner, Strings.LabelOrgUnit, _defaultOrgUnit).Anchor = AnchorStyles.Left;
@@ -109,6 +109,7 @@ namespace KeeDroidSign.UI
 
             var tabs = new TabControl { Dock = DockStyle.Fill };
             tabs.TabPages.Add(InnerPage(Strings.OptionsTabGeneral, general));
+            tabs.TabPages.Add(InnerPage(Strings.OptionsSectionGitHub, gitHub));
             tabs.TabPages.Add(InnerPage(Strings.OptionsTabNewKeys, newKeys));
             tabs.TabPages.Add(InnerPage(Strings.SectionOwner, owner));
             tabs.TabPages.Add(InnerPage(Strings.OptionsTabSecrets, secrets));
@@ -159,6 +160,24 @@ namespace KeeDroidSign.UI
             }
 
             WatchEdits(this);
+            _pages = tabs;
+        }
+
+        private readonly TabControl _pages;
+
+        /// <summary>Wraps every note to the width that is actually available, so none is clipped.</summary>
+        protected override void OnResize(EventArgs e)
+        {
+            base.OnResize(e);
+            if (_pages == null) return;
+
+            int width = Math.Max(240, ClientSize.Width - 48);
+            _note.MaximumSize = new Size(width, 0);
+            _error.MaximumSize = new Size(width, 0);
+            foreach (TabPage page in _pages.TabPages)
+                foreach (Control grid in page.Controls)
+                    foreach (Label note in grid.Controls.OfType<Label>().Where(l => l.ForeColor == SystemColors.GrayText))
+                        note.MaximumSize = new Size(width, 0);
         }
 
         /// <summary>
