@@ -37,5 +37,20 @@ namespace KeeDroidSign.Tests.UI
                 Assert.False(db.Modified);
             }
         }
+
+        [Fact]
+        public void TrySave_KeepsTheStoredDeveloperConsoleAddress()
+        {
+            var db = TestDatabase.Create();
+            var settings = new PluginSettings { DeveloperConsoleUrl = "https://play.google.com/console/u/0/developers/7" };
+            using (var tab = new DatabaseSettingsTabControl(settings, db, null))
+            {
+                string error;
+                Assert.True(tab.TrySave(out error));
+
+                Assert.Equal("https://play.google.com/console/u/0/developers/7",
+                    new DatabaseSettingsStore(db).Get("DeveloperConsoleUrl"));
+            }
+        }
     }
 }

@@ -118,6 +118,11 @@ namespace KeeDroidSign.Properties
             get { return ResourceManager.GetString("ButtonCancel", Culture); }
         }
 
+        internal static string ButtonChange
+        {
+            get { return ResourceManager.GetString("ButtonChange", Culture); }
+        }
+
         internal static string ButtonClear
         {
             get { return ResourceManager.GetString("ButtonClear", Culture); }
@@ -188,6 +193,16 @@ namespace KeeDroidSign.Properties
             get { return ResourceManager.GetString("ColumnTitle", Culture); }
         }
 
+        internal static string ConsoleUrlInfo
+        {
+            get { return ResourceManager.GetString("ConsoleUrlInfo", Culture); }
+        }
+
+        internal static string ConsoleUrlTitle
+        {
+            get { return ResourceManager.GetString("ConsoleUrlTitle", Culture); }
+        }
+
         internal static string CreateGroupInfo
         {
             get { return ResourceManager.GetString("CreateGroupInfo", Culture); }
@@ -221,6 +236,11 @@ namespace KeeDroidSign.Properties
         internal static string EnvironmentManualSteps
         {
             get { return ResourceManager.GetString("EnvironmentManualSteps", Culture); }
+        }
+
+        internal static string ErrorConsoleUrl
+        {
+            get { return ResourceManager.GetString("ErrorConsoleUrl", Culture); }
         }
 
         internal static string ErrorGroupExists

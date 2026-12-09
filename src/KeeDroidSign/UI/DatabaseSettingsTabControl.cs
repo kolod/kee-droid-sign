@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using System.Drawing;
 using System.Linq;
 using System.Windows.Forms;
@@ -37,7 +38,8 @@ namespace KeeDroidSign.UI
         private readonly TextBox _defaultState = new TextBox { Width = 260 };
         private readonly TextBox _defaultCountry = new TextBox { MaxLength = 2, CharacterCasing = CharacterCasing.Upper, Width = 40 };
         private readonly TextBox _defaultGitHubOwner = new TextBox { Width = 260 };
-        private readonly TextBox _consoleUrl = new TextBox { Width = 360 };
+        private readonly LinkLabel _consoleLink = new LinkLabel { AutoSize = true, MaximumSize = new Size(210, 0), Margin = new Padding(3, 6, 3, 3) };
+        private string _consoleUrl;
         private readonly TextBox _environment = new TextBox { Width = 260 };
         private readonly Label _note = new Label { AutoSize = true, MaximumSize = new Size(520, 0), Padding = new Padding(4, 4, 4, 2) };
         private readonly Label _error = new Label { AutoSize = true, MaximumSize = new Size(520, 0), ForeColor = Color.Firebrick };
@@ -67,12 +69,18 @@ namespace KeeDroidSign.UI
             var tokenRow = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = Padding.Empty };
             tokenRow.Controls.AddRange(new Control[] { _tokenEntry, select, clear });
 
+            var changeConsole = FormLayout.CreateButton(Strings.ButtonChange);
+            changeConsole.Click += OnChangeConsoleUrl;
+            _consoleLink.LinkClicked += OnConsoleLinkClicked;
+            var consoleRow = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = Padding.Empty };
+            consoleRow.Controls.AddRange(new Control[] { _consoleLink, changeConsole });
+
             // Inner tabs, so each fits the fixed-size Database Settings dialog without scrolling.
             TableLayoutPanel general = FormLayout.CreateGrid();
             FormLayout.AddSection(general, Strings.OptionsSectionDatabase);
             FormLayout.AddRow(general, Strings.OptionsRootGroup, groupRow).Anchor = AnchorStyles.Left;
             FormLayout.AddSection(general, Strings.OptionsSectionConsole);
-            FormLayout.AddRow(general, Strings.OptionsConsoleUrl, _consoleUrl).Anchor = AnchorStyles.Left;
+            FormLayout.AddRow(general, Strings.OptionsConsoleUrl, consoleRow).Anchor = AnchorStyles.Left;
             FormLayout.AddNote(general, Strings.OptionsConsoleUrlHint);
 
             TableLayoutPanel gitHub = FormLayout.CreateGrid();
@@ -142,7 +150,8 @@ namespace KeeDroidSign.UI
             _defaultState.Text = settings.DefaultState;
             _defaultCountry.Text = settings.DefaultCountry;
             _defaultGitHubOwner.Text = settings.DefaultGitHubOwner;
-            _consoleUrl.Text = settings.DeveloperConsoleUrl;
+            _consoleUrl = settings.DeveloperConsoleUrl ?? string.Empty;
+            ShowConsoleUrl();
             _environment.Text = settings.DefaultEnvironment;
             ShowToken();
 
@@ -258,7 +267,7 @@ namespace KeeDroidSign.UI
             result.DefaultCountry = _defaultCountry.Text.Trim();
             result.DefaultGitHubOwner = _defaultGitHubOwner.Text.Trim();
             result.DefaultEnvironment = _environment.Text.Trim();
-            result.DeveloperConsoleUrl = _consoleUrl.Text.Trim();
+            result.DeveloperConsoleUrl = _consoleUrl;
 
             try
             {
@@ -294,6 +303,48 @@ namespace KeeDroidSign.UI
 
             SettingsResolver.SaveDatabase(result, new DatabaseSettingsStore(_database));
             return true;
+        }
+
+        /// <summary>
+        /// Shows the address that "key created" will open, as a link to test it right away. A stored
+        /// address that is not an https:// URL (hand-edited database) is shown but is not clickable.
+        /// </summary>
+        private void ShowConsoleUrl()
+        {
+            bool valid = ConsoleLink.IsValid(_consoleUrl);
+            string shown = _consoleUrl.Length > 0 ? _consoleUrl : ConsoleLink.Default;
+            _consoleLink.Text = shown;
+            _consoleLink.Links.Clear();
+            if (valid) _consoleLink.Links.Add(0, shown.Length, shown);
+        }
+
+        private void OnChangeConsoleUrl(object sender, EventArgs e)
+        {
+            using (var dialog = new ConsoleUrlForm(_consoleUrl))
+            {
+                if (dialog.ShowDialog(FindForm()) != DialogResult.OK) return;
+
+                _consoleUrl = dialog.Url;
+                _edited = true;
+                ShowConsoleUrl();
+                _error.Text = string.Empty;
+            }
+        }
+
+        private void OnConsoleLinkClicked(object sender, LinkLabelLinkClickedEventArgs e)
+        {
+            var url = e.Link.LinkData as string;
+            if (url == null) return;
+            try
+            {
+                // Shell execute opens the URL in the system's default browser.
+                Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
+                e.Link.Visited = true;
+            }
+            catch (Exception ex)
+            {
+                _error.Text = string.Format(Strings.ErrorOpenBrowser, ex.Message);
+            }
         }
 
         private void OnSelectToken(object sender, EventArgs e)

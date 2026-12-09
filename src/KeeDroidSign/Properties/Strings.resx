@@ -47,6 +47,10 @@
   <data name="ButtonCopy" xml:space="preserve"><value>Copy</value></data>
   <data name="ButtonExport" xml:space="preserve"><value>Export to GitHub</value></data>
   <data name="OptionsSectionConsole" xml:space="preserve"><value>Android Developer Console</value></data>
+  <data name="ButtonChange" xml:space="preserve"><value>Change...</value></data>
+  <data name="ConsoleUrlTitle" xml:space="preserve"><value>Developer Console address</value></data>
+  <data name="ConsoleUrlInfo" xml:space="preserve"><value>The page of your account in the Android Developer Console (https://). Leave it empty to use the general Play Console.</value></data>
+  <data name="ErrorConsoleUrl" xml:space="preserve"><value>Enter an https:// address, or leave the field empty.</value></data>
   <data name="OptionsConsoleUrl" xml:space="preserve"><value>Console address:</value></data>
   <data name="OptionsConsoleUrlHint" xml:space="preserve"><value>Your developer account page, opened from the "key created" step. Saved in the database. Empty: https://play.google.com/console</value></data>
   <data name="LinkDeveloperConsole" xml:space="preserve"><value>Open the Android Developer Console</value></data>
