@@ -24,10 +24,10 @@ namespace KeeDroidSign.UI
             SetHeader(Strings.ConsoleUrlTitle, Strings.ConsoleUrlInfo);
 
             _url.Text = current ?? string.Empty;
-            _url.Width = Px(480);
             _error.MaximumSize = new Size(TextWidth, 0);
             TableLayoutPanel grid = Grid();
-            FormLayout.AddRow(grid, Strings.OptionsConsoleUrl, _url);
+            // The label above a field that fills the width: these addresses are long.
+            FormLayout.AddStacked(grid, Strings.OptionsConsoleUrl, _url, true);
             FormLayout.AddRow(grid, string.Empty, _error);
             Content.Controls.Add(grid);
 

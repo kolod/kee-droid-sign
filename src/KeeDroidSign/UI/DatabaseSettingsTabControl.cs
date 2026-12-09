@@ -39,6 +39,7 @@ namespace KeeDroidSign.UI
         private readonly TextBox _defaultCountry = new TextBox { MaxLength = 2, CharacterCasing = CharacterCasing.Upper, Width = 40 };
         private readonly TextBox _defaultGitHubOwner = new TextBox { Width = 260 };
         private readonly LinkLabel _consoleLink = new LinkLabel { AutoSize = true, MaximumSize = new Size(210, 0), Margin = new Padding(3, 6, 3, 3) };
+        private readonly ToolTip _consoleTip = new ToolTip();
         private string _consoleUrl;
         private readonly TextBox _environment = new TextBox { Width = 260 };
         private readonly Label _note = new Label { AutoSize = true, MaximumSize = new Size(520, 0), Padding = new Padding(4, 4, 4, 2) };
@@ -84,15 +85,16 @@ namespace KeeDroidSign.UI
             FormLayout.AddNote(general, Strings.OptionsConsoleUrlHint);
 
             TableLayoutPanel gitHub = FormLayout.CreateGrid();
-            FormLayout.AddRow(gitHub, Strings.OptionsTokenEntry, tokenRow).Anchor = AnchorStyles.Left;
+            // One column (label above the field): the token row with its buttons needs the full width.
+            FormLayout.AddStacked(gitHub, Strings.OptionsTokenEntry, tokenRow, false);
             FormLayout.AddNote(gitHub, Strings.OptionsTokenInfo);
-            FormLayout.AddRow(gitHub, Strings.LabelGitHubEnvironment, _environment).Anchor = AnchorStyles.Left;
+            FormLayout.AddStacked(gitHub, Strings.LabelGitHubEnvironment, _environment, false);
             FormLayout.AddNote(gitHub, Strings.GitHubEnvironmentHint);
-            FormLayout.AddRow(gitHub, Strings.OptionsGitHubOwner, _defaultGitHubOwner).Anchor = AnchorStyles.Left;
-            FormLayout.AddNote(gitHub, Strings.OptionsGitHubOwnerHint);
 
             TableLayoutPanel newKeys = FormLayout.CreateGrid();
             FormLayout.AddNote(newKeys, Strings.OptionsNewKeysInfo);
+            FormLayout.AddRow(newKeys, Strings.OptionsGitHubOwner, _defaultGitHubOwner).Anchor = AnchorStyles.Left;
+            FormLayout.AddNote(newKeys, Strings.OptionsGitHubOwnerHint);
             FormLayout.AddSection(newKeys, Strings.SectionKey);
             FormLayout.AddRow(newKeys, Strings.LabelKeySize, _keySize).Anchor = AnchorStyles.Left;
             FormLayout.AddRow(newKeys, Strings.LabelValidity, _validity).Anchor = AnchorStyles.Left;
@@ -173,6 +175,12 @@ namespace KeeDroidSign.UI
         }
 
         private readonly TabControl _pages;
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing) _consoleTip.Dispose();
+            base.Dispose(disposing);
+        }
 
         /// <summary>Wraps every note to the width that is actually available, so none is clipped.</summary>
         protected override void OnResize(EventArgs e)
@@ -306,16 +314,18 @@ namespace KeeDroidSign.UI
         }
 
         /// <summary>
-        /// Shows the address that "key created" will open, as a link to test it right away. A stored
-        /// address that is not an https:// URL (hand-edited database) is shown but is not clickable.
+        /// Shows the same link as the last step of the New signing key wizard, to test the address
+        /// right away; the address itself is the tooltip. A stored address that is not an https://
+        /// URL (hand-edited database) is shown as text and is not clickable.
         /// </summary>
         private void ShowConsoleUrl()
         {
+            string address = _consoleUrl.Length > 0 ? _consoleUrl : ConsoleLink.Default;
             bool valid = ConsoleLink.IsValid(_consoleUrl);
-            string shown = _consoleUrl.Length > 0 ? _consoleUrl : ConsoleLink.Default;
-            _consoleLink.Text = shown;
+            _consoleLink.Text = valid ? Strings.LinkDeveloperConsole : address;
             _consoleLink.Links.Clear();
-            if (valid) _consoleLink.Links.Add(0, shown.Length, shown);
+            if (valid) _consoleLink.Links.Add(0, _consoleLink.Text.Length, address);
+            _consoleTip.SetToolTip(_consoleLink, address);
         }
 
         private void OnChangeConsoleUrl(object sender, EventArgs e)
