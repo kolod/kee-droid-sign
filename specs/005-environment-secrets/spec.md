@@ -1,5 +1,9 @@
 # Feature Specification: Export Signing Secrets to a GitHub Environment
 
+> **Partly superseded by [006-per-database-settings](../006-per-database-settings/spec.md):** the
+> "global plugin setting" for the GitHub environment is now a per-database setting (same default
+> rules, stored in the database and edited in File > Database Settings).
+
 **Feature Branch**: `005-environment-secrets`
 
 **Created**: 2026-10-08

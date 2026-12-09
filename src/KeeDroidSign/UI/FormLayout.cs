@@ -37,6 +37,26 @@ namespace KeeDroidSign.UI
             return control;
         }
 
+        /// <summary>
+        /// One column: the label on its own row and the field below it, both spanning the grid.
+        /// With <paramref name="stretch"/> the field fills the width, otherwise it keeps its own width.
+        /// </summary>
+        public static T AddStacked<T>(TableLayoutPanel grid, string label, T control, bool stretch) where T : Control
+        {
+            int row = grid.RowCount++;
+            grid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            var caption = new Label { Text = label, AutoSize = true, Margin = new Padding(3, 6, 3, 0) };
+            grid.Controls.Add(caption, 0, row);
+            grid.SetColumnSpan(caption, 2);
+
+            row = grid.RowCount++;
+            grid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            control.Anchor = stretch ? AnchorStyles.Left | AnchorStyles.Right : AnchorStyles.Left;
+            grid.Controls.Add(control, 0, row);
+            grid.SetColumnSpan(control, 2);
+            return control;
+        }
+
         public static Label AddNote(TableLayoutPanel grid, string text)
         {
             int row = grid.RowCount++;

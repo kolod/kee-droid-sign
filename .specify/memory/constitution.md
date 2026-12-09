@@ -1,7 +1,25 @@
 <!--
 Sync Impact Report
 ==================
-Version change: 1.3.0 → 1.4.0 (MINOR: distribution format and language-level rule)
+Version change: 1.4.0 → 1.5.0 (MINOR: materially changed MUST rule on where settings live)
+Modified principles:
+  - II. KeePass Plugin Architecture — the MUST "add a settings tab to the KeePass Options dialog
+    holding all global plugin settings" is replaced: settings that belong to a database are
+    stored in that database's custom data and edited in a DroidSign tab of the Database Settings
+    dialog (File > Database Settings); only per-user preferences that are not a property of a
+    database MAY stay in the KeePass configuration, in a DroidSign tab of the Options dialog.
+    Principle III (no secrets in settings) is unchanged and applies to both places.
+  - V. Configurable External Tooling — "plugin settings tab" reworded to "plugin settings"
+    (wording only, follows the Principle II change)
+Templates requiring updates:
+  - .specify/templates/*.md ✅ no change needed (no reference to the Options dialog; the plan
+    template's Constitution Check is derived from this file at plan time)
+  - README.md ⚠ line 11 still mentions the "Options tab"; update when the feature that moves
+    the settings (spec 006) is implemented
+  - specs/003-keepass-plugin-ui (FR-014 and related scenarios) — superseded by the new spec 006
+    for the settings location; 003 is kept as the historical record of releases 1.0.x/1.1.x
+Follow-up TODOs: none
+Previous amendment 1.3.0 → 1.4.0 (MINOR: distribution format and language-level rule)
 Modified sections:
   - Technology & Platform Constraints — distribution is a single .plgx (dependencies packed as
     prebuilt DLLs); the plugin project is limited to C# 5 because KeePass compiles PLGX sources
@@ -72,8 +90,15 @@ submodule `keepass/` and serves as the build reference and API source.
   `IPluginHost`, menu/options extension points, `PwDatabase` / `PwEntry` APIs).
 - The plugin MUST NOT require modifications to the `keepass/` submodule. Changing the submodule
   is limited to updating its pinned revision, with the reason stated in the commit message.
-- The plugin MUST add a settings tab to the KeePass Options dialog holding all global plugin
-  settings.
+- Plugin settings that belong to a database (the root group, the GitHub token entry reference,
+  key size, validity and password length, GitHub secret names, GitHub environment and owner,
+  certificate owner defaults, the Android Developer Console address) MUST be stored in that
+  database's custom data, so they travel with the database, and MUST be edited in a DroidSign
+  tab of KeePass's Database Settings dialog (File > Database Settings). Settings never contain
+  secrets (Principle III).
+- Only per-user preferences that are not a property of a database (for example, saving the
+  database after a key change) MAY stay in the KeePass configuration; they are edited in a
+  DroidSign tab of the Options dialog.
 - Key generation and related actions MUST be launched from a dedicated window opened via the
   KeePass **Tools** menu.
 
@@ -116,9 +141,9 @@ Rationale: a focused scope keeps the attack surface and maintenance cost small.
 ### V. Configurable External Tooling
 
 - Built-in, in-process implementations are preferred over external tools. If the plugin invokes
-  any external tool, its path MUST be configurable in the plugin settings tab; paths MUST NOT be
+  any external tool, its path MUST be configurable in the plugin settings; paths MUST NOT be
   hard-coded. Sensible auto-detection (e.g. `JAVA_HOME`, `PATH`) MAY prefill defaults.
-- The settings tab MUST validate configured paths and report missing or invalid tools clearly
+- The plugin settings MUST validate configured paths and report missing or invalid tools clearly
   before an operation starts.
 - External processes MUST be invoked with argument lists (no shell string concatenation), with
   secrets passed via stdin or protected temp files rather than command-line arguments where the
@@ -180,4 +205,4 @@ Rationale: WinForms UI is hard to test; isolating logic keeps the critical paths
   adding principles or materially expanding guidance, PATCH for clarifications and wording.
 - Reviews of specs, plans, and code MUST verify compliance with these principles.
 
-**Version**: 1.4.0 | **Ratified**: 2026-10-08 | **Last Amended**: 2026-10-08
+**Version**: 1.5.0 | **Ratified**: 2026-10-08 | **Last Amended**: 2026-12-09

@@ -47,6 +47,10 @@
   <data name="ButtonCopy" xml:space="preserve"><value>Copy</value></data>
   <data name="ButtonExport" xml:space="preserve"><value>Export to GitHub</value></data>
   <data name="OptionsSectionConsole" xml:space="preserve"><value>Android Developer Console</value></data>
+  <data name="ButtonChange" xml:space="preserve"><value>Change...</value></data>
+  <data name="ConsoleUrlTitle" xml:space="preserve"><value>Developer Console address</value></data>
+  <data name="ConsoleUrlInfo" xml:space="preserve"><value>The page of your account in the Android Developer Console (https://). Leave it empty to use the general Play Console.</value></data>
+  <data name="ErrorConsoleUrl" xml:space="preserve"><value>Enter an https:// address, or leave the field empty.</value></data>
   <data name="OptionsConsoleUrl" xml:space="preserve"><value>Console address:</value></data>
   <data name="OptionsConsoleUrlHint" xml:space="preserve"><value>Your developer account page, opened from the "key created" step. Saved in the database. Empty: https://play.google.com/console</value></data>
   <data name="LinkDeveloperConsole" xml:space="preserve"><value>Open the Android Developer Console</value></data>
@@ -77,7 +81,9 @@
   <data name="OptionsSecretKeyAlias" xml:space="preserve"><value>Key alias:</value></data>
   <data name="OptionsSecretKeyPassword" xml:space="preserve"><value>Key password:</value></data>
   <data name="OptionsTokenInfo" xml:space="preserve"><value>Only a reference to the entry is stored; the token stays in your database.</value></data>
-  <data name="OptionsNoDatabase" xml:space="preserve"><value>Open a database to select the token entry.</value></data>
+  <data name="DatabaseSettingsNote" xml:space="preserve"><value>Stored in this database; travels with it.</value></data>
+  <data name="DatabaseSettingsNotStored" xml:space="preserve"><value>Not stored yet: values come from your previous configuration. Press OK to store them.</value></data>
+  <data name="OptionsDatabaseSettingsPointer" xml:space="preserve"><value>Other DroidSign settings belong to a database: File &gt; Database Settings &gt; DroidSign.</value></data>
   <data name="PickerTitle" xml:space="preserve"><value>Select the GitHub token entry</value></data>
   <data name="PickerFilter" xml:space="preserve"><value>Filter:</value></data>
   <data name="ColumnTitle" xml:space="preserve"><value>Title</value></data>

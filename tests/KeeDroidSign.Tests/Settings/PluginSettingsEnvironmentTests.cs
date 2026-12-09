@@ -32,7 +32,7 @@ namespace KeeDroidSign.Tests.Settings
             var store = new PluginSettingsTests.DictionaryStore();
             PluginSettings s = PluginSettings.Load(store);
             s.DefaultEnvironment = value;
-            s.Save(store);
+            s.SaveDatabaseLevel(store);
 
             Assert.Equal(value, PluginSettings.Load(store).DefaultEnvironment);
             Assert.Equal(value, store.Get("GitHubEnvironment"));

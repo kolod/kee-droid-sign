@@ -42,6 +42,7 @@ namespace KeeDroidSign.Settings
             DefaultCountry = string.Empty;
             DefaultGitHubOwner = string.Empty;
             DefaultEnvironment = string.Empty;
+            DeveloperConsoleUrl = string.Empty;
         }
 
         /// <summary>Default environment of a new installation; upgrades from 1.0.x keep repository level.</summary>
@@ -82,6 +83,15 @@ namespace KeeDroidSign.Settings
         /// repository-level secrets (readable by every workflow of the repository).
         /// </summary>
         public string DefaultEnvironment { get; set; }
+
+        /// <summary>Address of the user's Android Developer Console account; empty means the generic Play Console.</summary>
+        public string DeveloperConsoleUrl { get; set; }
+
+        /// <summary>The Developer Console address to open: the configured one, else the generic Play Console.</summary>
+        public string DeveloperConsoleLink
+        {
+            get { return string.IsNullOrEmpty(DeveloperConsoleUrl) ? Storage.ConsoleLink.Default : DeveloperConsoleUrl; }
+        }
 
         /// <summary>
         /// Initial text of the repository field: "https://github.com/", plus "owner/" when a default
@@ -125,7 +135,20 @@ namespace KeeDroidSign.Settings
             };
         }
 
+        /// <summary>
+        /// Reads every value of the legacy local format: the database-level values plus the
+        /// per-user preference. Used as the migration seed for a database with no stored settings.
+        /// </summary>
         public static PluginSettings Load(ISettingsStore store)
+        {
+            PluginSettings s = LoadDatabaseLevel(store);
+            string save = store.Get("SaveAfterKeyChange");
+            s.SaveAfterKeyChange = save == null ? s.SaveAfterKeyChange : save == "true";
+            return s;
+        }
+
+        /// <summary>Reads the settings that belong to a database (everything except the per-user preference).</summary>
+        public static PluginSettings LoadDatabaseLevel(ISettingsStore store)
         {
             if (store == null) throw new ArgumentNullException("store");
 
@@ -135,8 +158,6 @@ namespace KeeDroidSign.Settings
             s.KeySize = ReadInt(store, "KeySize", s.KeySize);
             s.ValidityYears = ReadInt(store, "ValidityYears", s.ValidityYears);
             s.PasswordLength = ReadInt(store, "PasswordLength", s.PasswordLength);
-            string save = store.Get("SaveAfterKeyChange");
-            s.SaveAfterKeyChange = save == null ? s.SaveAfterKeyChange : save == "true";
             s.SecretKeystoreBase64 = store.Get("Secret.KeystoreBase64") ?? s.SecretKeystoreBase64;
             s.SecretStorePassword = store.Get("Secret.StorePassword") ?? s.SecretStorePassword;
             s.SecretKeyAlias = store.Get("Secret.KeyAlias") ?? s.SecretKeyAlias;
@@ -148,6 +169,7 @@ namespace KeeDroidSign.Settings
             s.DefaultState = store.Get("Default.State") ?? s.DefaultState;
             s.DefaultCountry = store.Get("Default.Country") ?? s.DefaultCountry;
             s.DefaultGitHubOwner = store.Get("Default.GitHubOwner") ?? s.DefaultGitHubOwner;
+            s.DeveloperConsoleUrl = store.Get("DeveloperConsoleUrl") ?? s.DeveloperConsoleUrl;
             // Not saved yet: a new installation gets "release"; settings saved by 1.0.x (which always
             // include RootGroup) keep exporting at repository level until the user changes it.
             string environment = store.Get("GitHubEnvironment");
@@ -158,7 +180,8 @@ namespace KeeDroidSign.Settings
             return s;
         }
 
-        public void Save(ISettingsStore store)
+        /// <summary>Writes the settings that belong to a database; never the per-user preference.</summary>
+        public void SaveDatabaseLevel(ISettingsStore store)
         {
             if (store == null) throw new ArgumentNullException("store");
 
@@ -167,7 +190,6 @@ namespace KeeDroidSign.Settings
             store.Set("KeySize", KeySize.ToString(CultureInfo.InvariantCulture));
             store.Set("ValidityYears", ValidityYears.ToString(CultureInfo.InvariantCulture));
             store.Set("PasswordLength", PasswordLength.ToString(CultureInfo.InvariantCulture));
-            store.Set("SaveAfterKeyChange", SaveAfterKeyChange ? "true" : "false");
             store.Set("Secret.KeystoreBase64", SecretKeystoreBase64);
             store.Set("Secret.StorePassword", SecretStorePassword);
             store.Set("Secret.KeyAlias", SecretKeyAlias);
@@ -180,6 +202,7 @@ namespace KeeDroidSign.Settings
             store.Set("Default.Country", DefaultCountry ?? string.Empty);
             store.Set("Default.GitHubOwner", DefaultGitHubOwner ?? string.Empty);
             store.Set("GitHubEnvironment", DefaultEnvironment ?? string.Empty);
+            store.Set("DeveloperConsoleUrl", DeveloperConsoleUrl ?? string.Empty);
         }
 
         /// <summary>Throws <see cref="ArgumentException"/> naming the invalid field.</summary>
@@ -219,9 +242,59 @@ namespace KeeDroidSign.Settings
                 }
             }
 
+            if (!Storage.ConsoleLink.IsValid(DeveloperConsoleUrl))
+                throw new ArgumentException("The Developer Console address must be an https:// URL.");
+
             // Owner fields follow the certificate rules; the CN placeholder only satisfies "CN required".
             DistinguishedName subject = DefaultSubject("placeholder");
             subject.Validate();
+        }
+
+        /// <summary>
+        /// Replaces every value that <see cref="Validate"/> would reject with its built-in default, so
+        /// a hand-edited or foreign database can never feed an invalid value into an operation. Each
+        /// check is independent: one bad value does not reset the others.
+        /// </summary>
+        public PluginSettings ReplaceInvalidWithDefaults()
+        {
+            var defaults = new PluginSettings();
+            if (string.IsNullOrWhiteSpace(RootGroup) || RootGroup.Contains("/")) RootGroup = defaults.RootGroup;
+            if (!string.IsNullOrEmpty(TokenEntryUuid) && !UuidPattern.IsMatch(TokenEntryUuid)) TokenEntryUuid = defaults.TokenEntryUuid;
+            if (KeySize != 2048 && KeySize != 3072 && KeySize != 4096) KeySize = defaults.KeySize;
+            if (ValidityYears < 25 || ValidityYears > 100) ValidityYears = defaults.ValidityYears;
+            if (PasswordLength < 8 || PasswordLength > 128) PasswordLength = defaults.PasswordLength;
+            if (!string.IsNullOrEmpty(DefaultGitHubOwner) && !GitHubOwnerPattern.IsMatch(DefaultGitHubOwner)) DefaultGitHubOwner = defaults.DefaultGitHubOwner;
+            if (!string.IsNullOrEmpty(DefaultEnvironment) && !EnvironmentNames.IsValid(DefaultEnvironment)) DefaultEnvironment = defaults.DefaultEnvironment;
+            if (!Storage.ConsoleLink.IsValid(DeveloperConsoleUrl)) DeveloperConsoleUrl = defaults.DeveloperConsoleUrl;
+
+            // The four names are valid only together (they must be distinct), so they reset together.
+            try
+            {
+                SecretNames.Validate(ToSecretMapping());
+            }
+            catch (ArgumentException)
+            {
+                SecretKeystoreBase64 = defaults.SecretKeystoreBase64;
+                SecretStorePassword = defaults.SecretStorePassword;
+                SecretKeyAlias = defaults.SecretKeyAlias;
+                SecretKeyPassword = defaults.SecretKeyPassword;
+            }
+
+            // The owner fields follow the certificate rules as a set.
+            try
+            {
+                DefaultSubject("placeholder").Validate();
+            }
+            catch (ArgumentException)
+            {
+                DefaultCommonName = defaults.DefaultCommonName;
+                DefaultOrganizationalUnit = defaults.DefaultOrganizationalUnit;
+                DefaultOrganization = defaults.DefaultOrganization;
+                DefaultLocality = defaults.DefaultLocality;
+                DefaultState = defaults.DefaultState;
+                DefaultCountry = defaults.DefaultCountry;
+            }
+            return this;
         }
 
         public SecretMapping ToSecretMapping()

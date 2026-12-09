@@ -8,7 +8,7 @@ A [KeePass 2.x](https://keepass.info/) plugin for managing Android app signing k
 - shows the SHA-256 certificate fingerprint (`B2:71:2B:...`) required by the Android Developer
   Console.
 
-> **Status:** the plugin (Tools menu, entry tab, Options tab) and the core library are implemented
+> **Status:** the plugin (Tools menu, entry tab, Database Settings tab) and the core library are implemented
 > and tested; KeePass 2.61.x on Windows.
 
 ## Installation
@@ -42,12 +42,23 @@ Requirements: KeePass 2.61 or newer, .NET Framework 4.8.
      the secrets, delete the repository-level copies.
   3. **Results** — **Run** executes the selected actions and shows what happened. Nothing on GitHub
      changes before **Run**.
-- **Tools → Options → DroidSign** — root group, GitHub token entry, key defaults, secret names and
-  the default **GitHub environment**.
+- **File → Database Settings → DroidSign** — the settings of this database: root group, GitHub
+  token entry, key defaults, certificate owner, secret names, the default **GitHub environment**,
+  the GitHub owner and your Android Developer Console address. They are stored **in the database**,
+  so they travel with it to another PC, and every open database has its own.
+- **Tools → Options → DroidSign** — only your personal preference, see below.
 
 After a key is created or added, KeePass saves the database right away (its normal save:
 synchronization and triggers apply). To save manually instead, clear **Save the database
-automatically after a key is created or added** in **Tools → Options → DroidSign**.
+after a key is created or added** in **Tools → Options → DroidSign** (a per-user preference, not
+stored in any database).
+
+**Upgrading to 1.2.0:** the settings used to live in the KeePass configuration of one PC. Until
+you store them in a database, the plugin keeps using those previous values for it, so nothing
+changes and the database is not modified (the values come from the previous configuration of the
+PC you are on, so two PCs with different old settings can show different values until you do this).
+Open **File → Database Settings → DroidSign** and press
+**OK** once per database to store them there (then save the database).
 
 ### Database layout
 
@@ -117,7 +128,7 @@ limits its secrets to jobs that declare it (`environment: release`) **and** run 
 its deployment policy allows. KeeDroidSign therefore exports into an environment by default.
 
 - **Default:** `release` for new installations. Installations upgraded from 1.0.x keep exporting
-  repository secrets until you set **Tools → Options → DroidSign → GitHub environment**; an empty
+  repository secrets until you set **File → Database Settings → DroidSign → GitHub environment**; an empty
   value means repository secrets. Each app can override the default on the export wizard's
   **Target** page.
 - **The environment must exist.** Exporting never creates or changes environments. If it is
@@ -262,8 +273,8 @@ test). Classic tokens apply to all your repositories, so prefer fine-grained one
 ### Where to keep it
 
 - **Plugin**: store the token in your KeePass database, e.g. an entry *GitHub – KeeDroidSign* with
-  the token in the *Password* field, and select that entry in **Tools → Options → DroidSign**. Only a
-  reference to the entry is kept in the KeePass configuration; the token is read from the database
+  the token in the *Password* field, and select that entry in **File → Database Settings → DroidSign**. Only a
+  reference to the entry is kept in the database's settings; the token is read from the database
   at export time and never stored anywhere else.
 - **End-to-end test**: pass it through the `KDS_LIVE_GITHUB_TOKEN` environment variable for the
   current terminal session only, for example by copying it from KeePass:

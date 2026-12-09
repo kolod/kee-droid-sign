@@ -38,7 +38,7 @@ namespace KeeDroidSign.Tests.Settings
             s.DefaultCountry = "UA";
             s.DefaultGitHubOwner = "kolod";
 
-            s.Save(store);
+            s.SaveDatabaseLevel(store);
             PluginSettings loaded = PluginSettings.Load(store);
 
             Assert.Equal("Oleksandr Kolodkin", loaded.DefaultCommonName);
@@ -58,9 +58,12 @@ namespace KeeDroidSign.Tests.Settings
             PluginSettings s = PluginSettings.Load(store);
             Assert.True(s.SaveAfterKeyChange);
 
+            // The preference is local only: the database-level save never writes it.
             s.SaveAfterKeyChange = false;
-            s.Save(store);
+            s.SaveDatabaseLevel(store);
+            Assert.Null(store.Get("SaveAfterKeyChange"));
 
+            SettingsResolver.WriteSaveAfterKeyChange(store, false);
             Assert.False(PluginSettings.Load(store).SaveAfterKeyChange);
             Assert.Equal("false", store.Get("SaveAfterKeyChange"));
         }

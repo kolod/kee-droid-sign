@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Windows.Forms;
 using KeeDroidSign.Core.GitHub;
 using KeeDroidSign.Properties;
@@ -35,6 +36,7 @@ namespace KeeDroidSign
             _host = host;
             _tabs = new DialogTabInjector();
             _tabs.Register<PwEntryForm>(Strings.TabTitle, CreateEntryTab);
+            _tabs.Register<DatabaseSettingsForm>(Strings.TabTitle, CreateDatabaseSettingsTab);
             _tabs.Register<OptionsForm>(Strings.TabTitle, CreateOptionsTab);
             return true;
         }
@@ -62,14 +64,26 @@ namespace KeeDroidSign
             {
                 PwDatabase db = ActiveDatabase;
                 newKey.Enabled = db != null;
-                addKey.Enabled = db != null && new DroidSignStore(db, LoadSettings()).ListApps().Count > 0;
+                addKey.Enabled = db != null && new DroidSignStore(db, LoadSettings(db)).ListApps().Count > 0;
             };
             return root;
         }
 
-        internal PluginSettings LoadSettings()
+        /// <summary>
+        /// The settings of one database: stored in it, or (until the user saves Database Settings)
+        /// seeded from the local configuration. The automatic-save preference is always local.
+        /// </summary>
+        internal PluginSettings LoadSettings(PwDatabase database)
         {
-            return PluginSettings.Load(new CustomConfigSettingsStore(_host.CustomConfig));
+            return SettingsResolver.Load(new DatabaseSettingsStore(database),
+                new CustomConfigSettingsStore(_host.CustomConfig));
+        }
+
+        /// <summary>Like <see cref="LoadSettings"/> without replacing invalid values (for the editor).</summary>
+        private PluginSettings LoadSettingsUnchecked(PwDatabase database)
+        {
+            return SettingsResolver.LoadUnchecked(new DatabaseSettingsStore(database),
+                new CustomConfigSettingsStore(_host.CustomConfig));
         }
 
         private PwDatabase ActiveDatabase
@@ -86,8 +100,9 @@ namespace KeeDroidSign
             PwDatabase db = ActiveDatabase;
             if (db == null) { MessageService.ShowWarning(Strings.ErrorNoDatabase); return; }
 
-            bool exportAvailable = new ExportService(LoadSettings).ResolveToken(db) != null;
-            var form = new NewKeyForm(new KeyService(db, LoadSettings), LoadSettings(), exportAvailable, ConsoleLink.GetOrDefault(db));
+            PluginSettings settings = LoadSettings(db);
+            bool exportAvailable = new ExportService(() => LoadSettings(db)).ResolveToken(db) != null;
+            var form = new NewKeyForm(new KeyService(db, () => LoadSettings(db)), settings, exportAvailable, settings.DeveloperConsoleLink);
             DialogResult result = form.ShowDialog(_host.MainWindow);
             KeyEntryInfo created = form.CreatedKey;
             string addKeyTo = form.AddKeyToPackageId;
@@ -109,14 +124,14 @@ namespace KeeDroidSign
         /// <summary>Opens the export wizard for a key entry, as "Export to GitHub" on its DroidSign tab does.</summary>
         private void ShowExportWizard(PwDatabase db, PwEntry keyEntry)
         {
-            var export = new ExportService(LoadSettings);
+            var export = new ExportService(() => LoadSettings(db));
             GitHubCredential token = export.ResolveToken(db);
             if (token == null) { MessageService.ShowWarning(Strings.ExportDisabledToken); return; }
 
-            KeyContext key = new DroidSignStore(db, LoadSettings()).ResolveKey(keyEntry);
+            KeyContext key = new DroidSignStore(db, LoadSettings(db)).ResolveKey(keyEntry);
             if (key.Problems.Count > 0) return;
 
-            var wizard = new ExportWizardForm(key, db, LoadSettings, export, token,
+            var wizard = new ExportWizardForm(key, db, () => LoadSettings(db), export, token,
                 changed => _host.MainWindow.UpdateUI(false, null, false, null, false, null, true));
             wizard.ShowDialog(_host.MainWindow);
             UIUtil.DestroyForm(wizard);
@@ -127,10 +142,10 @@ namespace KeeDroidSign
             PwDatabase db = ActiveDatabase;
             if (db == null) { MessageService.ShowWarning(Strings.ErrorNoDatabase); return; }
 
-            var apps = new DroidSignStore(db, LoadSettings()).ListApps();
+            var apps = new DroidSignStore(db, LoadSettings(db)).ListApps();
             if (apps.Count == 0) { MessageService.ShowInfo(Strings.NoAppsYet); return; }
 
-            var form = new AddKeyForm(new KeyService(db, LoadSettings), apps, preselectPackageId);
+            var form = new AddKeyForm(new KeyService(db, () => LoadSettings(db)), apps, preselectPackageId);
             DialogResult result = form.ShowDialog(_host.MainWindow);
             KeyEntryInfo created = form.CreatedKey;
             UIUtil.DestroyForm(form);
@@ -148,29 +163,54 @@ namespace KeeDroidSign
             if (db == null) return null;
             // The export target lives on the keystore entry (not the one being edited): refresh the
             // main window so the database shows as modified; the user saves as usual.
-            return new EntryTabControl(entry, db, LoadSettings, new ExportService(LoadSettings),
+            return new EntryTabControl(entry, db, () => LoadSettings(db), new ExportService(() => LoadSettings(db)),
                 changed => _host.MainWindow.UpdateUI(false, null, false, null, false, null, true));
         }
 
-        private Control CreateOptionsTab(OptionsForm form)
+        /// <summary>The DroidSign tab of File &gt; Database Settings, editing the database the dialog was opened for.</summary>
+        private Control CreateDatabaseSettingsTab(DatabaseSettingsForm form)
         {
-            var tab = new OptionsTabControl(LoadSettings(), ActiveDatabase,
+            PwDatabase db = form.DatabaseEx;
+            if (db == null || !db.IsOpen) return null;
+
+            // The editor shows stored values as they are, so a problem is visible instead of hidden.
+            var tab = new DatabaseSettingsTabControl(LoadSettingsUnchecked(db), db,
                 group => _host.MainWindow.UpdateUI(false, null, true, group, false, null, true));
+
+            // KeePass applies its own part of the dialog when OK is pressed, before a failed save could
+            // cancel the close, so OK stays disabled while the edited DroidSign values are invalid.
+            Button ok = form.Controls.Find("m_btnOK", true).OfType<Button>().FirstOrDefault();
+            if (ok != null) tab.ValidityChanged += valid => ok.Enabled = valid;
+
             form.FormClosing += (s, e) =>
             {
                 if (form.DialogResult != DialogResult.OK) return;
 
                 string error;
-                PluginSettings updated = tab.TryBuild(out error);
-                if (updated == null)
-                    MessageService.ShowWarning(string.Format(Strings.OptionsNotSaved, error));
-                else
+                if (!tab.TrySave(out error))
                 {
-                    updated.Save(new CustomConfigSettingsStore(_host.CustomConfig));
-                    tab.SaveConsoleUrl();
-                    // Shows the database as modified so the user saves it as usual.
-                    _host.MainWindow.UpdateUI(false, null, false, null, false, null, true);
+                    // Only reachable if the OK button could not be found above: keep the dialog open.
+                    e.Cancel = true;
+                    form.DialogResult = DialogResult.None;
+                    MessageService.ShowWarning(string.Format(Strings.OptionsNotSaved, error));
+                    return;
                 }
+
+                // Shows the database as modified so the user saves it as usual.
+                _host.MainWindow.UpdateUI(false, null, false, null, false, null, true);
+            };
+            return tab;
+        }
+
+        /// <summary>The DroidSign tab of Tools &gt; Options: only the per-user preferences.</summary>
+        private Control CreateOptionsTab(OptionsForm form)
+        {
+            var local = new CustomConfigSettingsStore(_host.CustomConfig);
+            var tab = new OptionsTabControl(SettingsResolver.ReadSaveAfterKeyChange(local));
+            form.FormClosing += (s, e) =>
+            {
+                if (form.DialogResult == DialogResult.OK)
+                    SettingsResolver.WriteSaveAfterKeyChange(local, tab.SaveAfterKeyChange);
             };
             return tab;
         }
@@ -186,7 +226,7 @@ namespace KeeDroidSign
 
             // KeePass's own save (public for plugins): synchronization, triggers and error messages
             // behave exactly like File > Save.
-            if (LoadSettings().SaveAfterKeyChange)
+            if (LoadSettings(db).SaveAfterKeyChange)
                 _host.MainWindow.SaveDatabase(db, null);
         }
     }
